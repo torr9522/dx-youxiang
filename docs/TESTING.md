@@ -12,9 +12,11 @@ Phase 1.7 routing regression includes top navigation, mailbox and message URL ch
 
 Phase 2.0 performance regression covers lightweight mailbox mapping, Inbox independence from administrator statistics/domains, current-mailbox-only refresh, immediate pending folder/mailbox feedback, stale-list isolation, session/role/mailbox/folder/query/page cache keys, logout/401 cleanup, bounded LRU eviction, concurrent request deduplication, mutation invalidation and obsolete in-flight result rejection. Browser acceptance records cached display time separately from network revalidation time and repeats normal, +100 ms, +350 ms and +1000 ms latency cases.
 
+Mailbox-group regression covers idempotent v0.1.8 backfill, the unique/renameable/protected system default, name validation, complete ordering, grouped single/range/custom creation, movement that changes only `group_id`, administrator-only APIs, stale membership digests, typed destructive confirmation, partial Stalwart deletion failure, SQLite rollback, all three deletion modes, collapse/expand, drag sorting, button sorting, and exact cache invalidation. The v0.1.9 release baseline recorded 154/154 Unit and Integration tests passing; rerun the current suite instead of inheriting that historical result.
+
 ## Clean Install Gate
 
-Start with newly installed Debian 12 AMD64. Use an immutable build and the formal installer; do not patch the server. Verify systemd enablement, reboot recovery, Caddy, trusted HTTPS, SMTP 25 STARTTLS, 587 STARTTLS, 465 TLS, IMAPS, `/healthz`, `/readyz`, backup timer, log rotation, disk threshold and Stalwart-only outbound SMTP.
+Start with newly installed Debian 12 AMD64. Use an immutable build and the formal installer; do not patch the server. Verify systemd enablement, reboot recovery, Caddy, trusted HTTPS, SMTP 25 STARTTLS, 587 STARTTLS, 465 TLS, IMAPS, `/healthz`, `/readyz`, the installer's default backup-timer behavior, log rotation, disk threshold and Stalwart-only outbound SMTP. If the target follows the current manual-backup policy, separately verify that only `dx-youxiang-backup.timer` is disabled after the initial installer backup; that policy state is not the installer-default test expectation.
 
 Create two real mailbox accounts with distinct account IDs. Verify unified login, all four external-login/send states, Inbox/Sent/Drafts/Junk, compose/reply/forward/attachment, JMAP and SMTP submission, sender matching, queue status, IMAP, rapid A/B switching and direct cross-account API rejection. Deliver a safe synthetic normal message and, when supported by the deployed filter, an official spam-test sample. Verify automatic Junk membership separately from manual report/restore, unchanged Email/MIME/attachment digests, Trash-safe deletion and cleanup of all synthetic accounts and data. Existing IMAP connections may persist after disabling; new authentication must fail.
 
@@ -22,6 +24,11 @@ Use an authorized independent Gmail or Outlook account for at least one real inb
 
 ## Recovery Gate
 
-Create an encrypted backup, run a full Restic data check, restore into an isolated store, and compare account IDs, mailbox/folder/message/attachment counts and digests, bodies, read flags, permission state, external-login state and administrator access. A checksum-only restore is insufficient.
+Test both mechanisms according to their actual contract:
+
+- Restic path: create an encrypted snapshot, account for retention/prune behavior, run a full `restic check --read-data`, restore into an empty directory, import into an isolated store, and compare content.
+- Current manual disaster-recovery path: create one unencrypted-at-the-ZIP-layer ZIP, verify its SHA-256, full archive read, clean extraction, internal manifests/tars, SQLite integrity, complete Stalwart Data/Blob import, protected keys/configuration, and content baseline. Do not upload it to GitHub.
+
+For either path compare account IDs, groups, mailbox/folder/message/attachment counts and digests, bodies, read flags, permission/external-login state, DKIM state, decryptable settings, and administrator access. A checksum-only restore or same-directory RocksDB copy is insufficient. A fresh Debian 12 VM exercise and an isolated store/namespace exercise must be reported separately; unavailable fresh-host evidence remains `PENDING`.
 
 Any unavailable external test is `PENDING`, never `PASS`.

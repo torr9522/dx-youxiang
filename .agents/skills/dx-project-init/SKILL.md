@@ -9,11 +9,11 @@ Use this skill for initial checkout, developer handover, or workspace recovery.
 
 ## Inputs
 
-Require a source ref or verified Git bundle, a writable workspace outside deployed data, and Node.js 26. Never use a live mail-data directory as a source tree.
+Require a source ref or verified Git bundle, a writable workspace outside deployed data, and Node.js 26.13.0 for the v0.1.9 baseline. Never use a live mail-data directory as a source tree; re-read installer/package requirements for later releases.
 
 ## Workflow
 
-1. Read `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/HANDOVER.md`, and `docs/DEVELOPMENT_HISTORY.md`.
+1. Read `AGENTS.md` and follow its required order: `README.md`, `docs/CURRENT_BASELINE.md`, development history, handover, architecture, feature tree, data model, security boundaries, and testing.
 2. Record branch, HEAD, remotes, tags, worktree state, Node/npm versions, and free disk before changing anything.
 3. Restore a bundle with `git clone`, then run `git fsck --full`; otherwise use the requested ref without rewriting history.
 4. Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`.

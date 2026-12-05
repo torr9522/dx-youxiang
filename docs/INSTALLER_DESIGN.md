@@ -2,7 +2,7 @@
 
 ## Supported Platform
 
-Only Debian 12 AMD64 is claimed for `0.1.0`. Installation is native Linux/systemd; containers are prohibited. Node.js is installed under `/opt/dx-youxiang/runtime`, so global Node.js and existing applications are unchanged.
+The current v0.1.9 baseline supports Debian 12 AMD64. Installation is native Linux/systemd; containers are prohibited. The installer pins project-private Node.js 26.13.0 under `/opt/dx-youxiang/runtime`, Stalwart 1.0.1, and Caddy 2.11.7 for fresh mode. Global Node.js and existing applications are unchanged; coexist mode preserves the active Caddy binary.
 
 ## Release And Layout
 
@@ -26,7 +26,9 @@ The application selects the first free loopback port from 3000, 3001, 3100, and 
 
 A short-lived self-signed bootstrap certificate lets Stalwart and Caddy load deterministic paths. It never satisfies `/readyz`. After DNS checks, Certbot HTTP-01 obtains the certificate from the exact directory selected by `ACME_MODE=staging|production`. The installer persists and passes the directory explicitly, rejects mismatched mode/directory pairs, and never falls back between environments. Its deploy hook atomically updates shared files, reloads Caddy and requests Stalwart TLS reload. Caddy and Stalwart ACME are disabled to avoid competing clients. Staging readiness identifies the chain as test-only and not publicly trusted; acceptance validates it against a separate test-only Let's Encrypt staging CA bundle without modifying the host trust store.
 
-The installer enables backup, monitoring and Certbot renewal before its first production ACME attempt. A project timer retries only an initially failed issuance and disables itself after success; the distribution Certbot timer then remains the sole renewal authority. When the ACME server returns a `retry after` time, the project timer records it and performs local no-op checks until that time rather than submitting more orders. This preserves operational timers and automatic recovery when an external ACME limit interrupts installation without reporting the bootstrap certificate as trusted.
+The installer installs and enables `dx-youxiang-backup.timer`, monitoring, Certbot renewal and certificate retry, then starts one backup service before its first certificate attempt. The backup timer's source default is daily 02:20 with randomized delay. The current production policy instead keeps only that project backup timer disabled and uses authorized manual disaster-recovery ZIPs; this is an operational policy difference, not a change to v0.1.9 installer behavior. A fresh install or restore must inspect and apply the authorized policy without disabling monitoring, Certbot, certificate retry while needed, or another project's timers.
+
+The certificate-retry timer retries only an initially failed issuance and disables itself after success; the distribution Certbot timer then remains the sole renewal authority. When the ACME server returns a `retry after` time, the project timer records it and performs local no-op checks until that time rather than submitting more orders. This preserves operational timers and automatic recovery when an external ACME limit interrupts installation without reporting the bootstrap certificate as trusted.
 
 Existing-Caddy mode writes only `/etc/caddy/dx-youxiang.caddy`, backs up the main Caddyfile, adds one exact import, validates the complete configuration, and reloads Caddy. A failed validation removes the project include and restores the original main file.
 

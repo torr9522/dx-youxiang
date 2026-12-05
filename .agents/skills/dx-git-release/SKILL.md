@@ -18,7 +18,7 @@ Require authenticated GitHub user `torr9522`, target `torr9522/dx-youxiang`, a c
 3. Run the complete security/license/dependency/SBOM/build/test gates and scan real environment identifiers across history.
 4. Confirm the only push target is `https://github.com/torr9522/dx-youxiang.git`; never touch another repository or `torr9522/InstallNET`.
 5. Create scoped commits and an immutable new RC tag. Publish checksummed source/install assets and release notes. Do not move or overwrite tags.
-6. Create stable `v0.1.0` only after a clean Debian 12 remote one-command install and full acceptance pass.
+6. Create the next immutable `vX.Y.Z` Stable tag only after a clean Debian 12 remote one-command install and all applicable acceptance gates pass. Rebuild/download/verify assets from that exact tag; do not reuse an old version example.
 
 ## Failure Handling
 

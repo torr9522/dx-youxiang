@@ -16,6 +16,12 @@ Dx Youxiang
 |   |-- note, status, account mapping
 |   |-- receive enabled; external login and send independently controlled
 |   `-- one Stalwart password for web, IMAP and SMTP authentication
+|-- Mailbox groups
+|   |-- one renameable system-default group fixed first
+|   |-- ordinary group create, rename, collapse/expand and persisted order
+|   |-- drag sorting plus mobile/keyboard move-up and move-down controls
+|   |-- group-aware single/range/custom mailbox creation and mailbox movement
+|   `-- delete with complete account cleanup, move to selected, or move to default
 |-- Inbox
 |   |-- account- and Inbox-scoped list/search/pagination
 |   |-- plain and sanitized layout-preserving HTML body
@@ -40,7 +46,8 @@ Dx Youxiang
 `-- Operations
     |-- systemd health/readiness and restart
     |-- Caddy/Certbot shared TLS
-    |-- encrypted Restic backup and isolated restore
+    |-- shipped encrypted Restic workflow and isolated restore
+    |-- operator-authorized manual ZIP disaster-recovery workflow
     |-- disk/log monitoring
     `-- release upgrade and rollback
 ```

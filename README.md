@@ -4,6 +4,8 @@ Dx 邮箱 (`dx-youxiang`) is a mailbox administration and webmail application fo
 
 Latest stable version: `v0.1.9`.
 
+New maintainers should begin with [Current project baseline](docs/CURRENT_BASELINE.md), then follow [AGENTS.md](AGENTS.md)'s context-loading order.
+
 ## What it provides
 
 - Real mailbox accounts, never aliases or a shared catch-all inbox
@@ -17,7 +19,7 @@ Latest stable version: `v0.1.9`.
 - Optional click-to-translate message bodies with preserved HTML layout, encrypted provider settings and server-side caching
 - Direct server-to-server SMTP delivery without a third-party relay
 - SQLite WAL application database and Stalwart RocksDB mail storage
-- Systemd services, health checks, encrypted Restic backups and migration documentation
+- Systemd services, health checks, the shipped encrypted Restic workflow, and migration/disaster-recovery documentation
 
 ## Requirements
 
@@ -26,7 +28,7 @@ Latest stable version: `v0.1.9`.
 - A and MX records plus PTR, SPF, DKIM and DMARC before public delivery acceptance
 - No Cloudflare proxy on the mail host
 
-Node.js 26 LTS, Stalwart 1.0.1 and Caddy 2.11.7 are pinned. The installer verifies their official checksums or Stalwart Sigstore attestation. Existing-Caddy mode preserves the installed Caddy binary and adds only `/etc/caddy/dx-youxiang.caddy` after full configuration validation. Certbot is the sole ACME client; `ACME_MODE=staging|production` selects an explicit Let's Encrypt directory without fallback.
+Project-private Node.js 26.13.0, Stalwart 1.0.1 and fresh-install Caddy 2.11.7 are pinned. The installer verifies their official checksums or Stalwart Sigstore attestation. Existing-Caddy mode preserves the installed Caddy binary and adds only `/etc/caddy/dx-youxiang.caddy` after full configuration validation. Certbot is the sole ACME client; `ACME_MODE=staging|production` selects an explicit Let's Encrypt directory without fallback.
 
 ## Installation
 
@@ -45,6 +47,8 @@ apt-get update && apt-get install -y ca-certificates curl tar && bash <(curl -fs
 ```
 
 See [Deployment](docs/DEPLOYMENT.md), [Architecture](docs/ARCHITECTURE.md), [Operations](docs/OPERATIONS.md), and [Backup and restore](docs/BACKUP_RESTORE.md) before using the server for important mail.
+
+The v0.1.9 installer enables the project backup timer by default. Repository Restic behavior and an operator's production backup policy are separate concerns; the current maintained policy and manual ZIP disaster-recovery workflow are documented in [Backup and restore](docs/BACKUP_RESTORE.md). Never upload a deployment backup to this public repository.
 
 ## Development
 

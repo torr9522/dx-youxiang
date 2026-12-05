@@ -25,3 +25,9 @@ Certbot owns ACME. Its deploy hook atomically replaces the shared certificate an
 `/etc/dx-youxiang/certificate.env` records both the selected `ACME_MODE` and exact `ACME_DIRECTORY`. The initial issuance script refuses a mismatch. Certbot records the issuance server in its renewal lineage, so normal renewal remains in the selected environment. For a production certificate, `certbot renew --dry-run` uses Let's Encrypt staging for the simulation; add `--run-deploy-hooks` when specifically validating the deployment hook. Never add Let's Encrypt staging roots to the general system or browser trust store.
 
 `/var/lib/dx-youxiang/smtp-inbound.enabled` is the root-only readiness marker for public SMTP. The initial certificate workflow creates it only after `/readyz` and an encrypted Restic snapshot pass, then reapplies the project firewall without the temporary inbound gate. If the marker is missing after a restore, public SMTP remains closed until the same checks are completed again.
+
+## Backup Scheduling
+
+The v0.1.9 installer enables the daily `dx-youxiang-backup.timer` and runs an initial Restic backup. `scripts/backup.sh` stops the application and Stalwart, exports Stalwart offline, backs up SQLite, creates an encrypted Restic snapshot, applies 7-daily/4-weekly/12-monthly retention with `forget --prune`, and reads 5% of repository data.
+
+The current production policy keeps that project-specific timer disabled and uses explicitly authorized Codex-run manual ZIP disaster-recovery backups stored off-host by the operator. Do not re-enable the timer, run retention/prune, or delete historical backups without authorization. Preserve `backup.sh`, `restore.sh`, and Restic history. Never use a wildcard timer-disable command; monitoring, Certbot, certificate retry when needed, and other projects' schedules are unrelated.

@@ -2,7 +2,7 @@
 
 Read both Stalwart and Dx 邮箱 release notes before upgrading. Never skip a Stalwart major-version migration instruction.
 
-1. Run and verify a fresh off-host backup.
+1. Run and content-verify a fresh off-host backup under the authorized policy.
 2. Build and test the candidate application in a new release directory.
 3. Run `/opt/dx-youxiang/current/scripts/upgrade.sh <version>`; it verifies the GitHub Release checksum before building.
 4. Verify health, readiness, login, one mailbox, JMAP, SMTP and IMAP.
@@ -10,9 +10,11 @@ Read both Stalwart and Dx 邮箱 release notes before upgrading. Never skip a St
 
 The application updater retains the previous release and automatically restores its symlink if `/readyz` fails. Database schema changes must remain backward compatible for this rollback. Stalwart rollback is supported only when its upstream notes say the data format is compatible; otherwise restore the pre-upgrade backup.
 
+`scripts/upgrade.sh` currently invokes `scripts/backup.sh` before changing the release symlink. That shipped backup path applies Restic retention and `forget --prune`. Under the current production policy, which preserves all historical recovery points and uses manual ZIP backups, do not run the upgrader until the operation plan explicitly accounts for this behavior. This documentation records the implementation/policy difference; it does not change the script.
+
 The `0.1.9` application upgrade adds the `mailbox_groups` table and a nullable foreign-key `mailboxes.group_id` column, creates one system-default group named `dx` when none exists, and transactionally backfills every existing mailbox. The stable default identity is `is_system_default=1`, not its mutable name. Triggers assign legacy inserts to that group and prevent deleting or demoting it. This additive schema is compatible with the `0.1.8` application: old code ignores the new table/column, and its mailbox inserts are assigned by the trigger. Rolling back only the application symlink therefore does not require restoring SQLite. Do not remove the new schema during rollback.
 
-Before upgrading, compare mailbox IDs, addresses, Stalwart account IDs and permission values and take the standard SQLite/Stalwart/Restic backup. After startup, verify exactly one default group at sort position zero and that every mailbox has its `group_id`. Group migration does not touch Stalwart or mail storage. Destructive deletion modes must be tested only with isolated test accounts, never production mail.
+Before upgrading, compare mailbox IDs, addresses, Stalwart account IDs and permission values and take the authorized, content-verified SQLite/Stalwart backup. After startup, verify exactly one default group at sort position zero and that every mailbox has its `group_id`. Group migration does not touch Stalwart or mail storage. Destructive deletion modes must be tested only with isolated test accounts, never production mail.
 
 The `0.1.8` application upgrade preserves the Phase 2 first-load state fix and optimizes existing React/API read paths. It adds only a browser-memory cache, request deduplication, independent administrator statistics and current-mailbox refresh. It has no SQLite migration, persistent cache, Stalwart configuration/data-format change, permission change, DNS change or new dependency. Rolling the application symlink back to `0.1.7` discards the in-memory cache naturally.
 
