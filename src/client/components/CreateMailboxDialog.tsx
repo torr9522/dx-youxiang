@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { api, type Domain, type Mailbox, type MailboxGroup } from "../api";
+import { MAILBOX_NOTE_MAX_LENGTH } from "../../server/mailbox-note";
 import { Modal } from "./Modal";
 
 export function CreateMailboxDialog({ domains, groups, initialGroupId, onClose, onCreated }: { domains: Domain[]; groups: MailboxGroup[]; initialGroupId?: number; onClose: () => void; onCreated: (mailbox: Pick<Mailbox, "id" | "address" | "external_login" | "group_id">) => void }) {
@@ -51,7 +52,7 @@ export function CreateMailboxDialog({ domains, groups, initialGroupId, onClose, 
         <div title={address || undefined} className="mt-1 truncate text-sm font-medium text-slate-900">{address || "输入前缀后自动生成"}</div>
       </div>
       <label className="mt-4 block text-sm font-medium text-slate-700">备注
-        <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} className="form-control mt-1.5 min-h-20 w-full resize-y p-3" />
+        <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={MAILBOX_NOTE_MAX_LENGTH} className="form-control mt-1.5 min-h-20 w-full resize-y p-3" />
       </label>
       {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
       <div className="mt-5 flex justify-end gap-2">

@@ -27,15 +27,26 @@ function json(data: unknown, status = 200) {
 }
 
 describe("mailbox management", () => {
+  let mailboxRows = [mailbox, secondMailbox];
   const fetchMock = vi.fn((input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
-    if (url.startsWith("/api/mailboxes?stats=1")) return json([mailbox, secondMailbox]);
+    if (url.startsWith("/api/mailboxes?stats=1")) {
+      const search = new URL(url, "https://mail.example.test").searchParams.get("search")?.toLocaleLowerCase() ?? "";
+      return json(mailboxRows.filter((row) => !search || row.address.toLocaleLowerCase().includes(search) || row.note.toLocaleLowerCase().includes(search)));
+    }
     if (url === "/api/mailbox-groups") return json([group]);
     if (url === "/api/domains") return json([{ id: 2, name: "example.test", is_default: 1, enabled: 1 }]);
     if (url === "/api/mailboxes/7/external-login" && init?.method === "PATCH") return Promise.resolve(new Response(null, { status: 204 }));
     if (url === "/api/mailboxes/7/password" && init?.method === "POST") return Promise.resolve(new Response(null, { status: 204 }));
     if (url === "/api/mailboxes/7" && init?.method === "DELETE") return Promise.resolve(new Response(null, { status: 204 }));
     if (url === "/api/mailboxes/8" && init?.method === "DELETE") return json({ error: "邮件核心操作失败" }, 502);
+    if (url === "/api/mailboxes/7/note" && init?.method === "PATCH") {
+      const input = JSON.parse(String(init.body)) as { note: string };
+      if (input.note === "触发失败") return json({ error: "备注保存失败" }, 503);
+      const note = input.note.trim();
+      mailboxRows = mailboxRows.map((row) => row.id === 7 ? { ...row, note } : row);
+      return json(mailboxRows.find((row) => row.id === 7));
+    }
     if (url === "/api/mailboxes/bulk" && init?.method === "POST") return json({ total: 10, succeeded: 10, skippedExisting: 0, duplicates: 0, failed: 0, results: [] }, 207);
     if (url === "/api/mailboxes/bulk-delete" && init?.method === "POST") {
       const ids = (JSON.parse(String(init.body)) as { ids: number[] }).ids;
@@ -49,6 +60,7 @@ describe("mailbox management", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mailboxRows = [mailbox, secondMailbox];
     vi.stubGlobal("fetch", fetchMock);
   });
 
@@ -72,6 +84,88 @@ describe("mailbox management", () => {
       "/api/mailboxes/7/external-login",
       expect.objectContaining({ method: "PATCH", body: JSON.stringify({ enabled: true, password: "123456" }) }),
     ));
+  });
+
+  it("shows 添加备注 and edits, trims, searches and clears a note from the desktop cell", async () => {
+    const user = userEvent.setup();
+    render(<MailboxesPage onMailbox={() => undefined} />);
+    await screen.findAllByText(mailbox.address);
+    const addButtons = screen.getAllByRole("button", { name: "添加备注" });
+    await user.click(addButtons[0]);
+    const input = screen.getByLabelText("编辑邮箱备注");
+    await user.type(input, "  中文 Note #42  ");
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+      "/api/mailboxes/7/note",
+      expect.objectContaining({ method: "PATCH", body: JSON.stringify({ note: "  中文 Note #42  " }) }),
+    ));
+    expect((await screen.findAllByText("中文 Note #42")).length).toBeGreaterThan(0);
+
+    const search = screen.getByPlaceholderText("搜索地址或备注");
+    await user.type(search, "Note #42");
+    await user.click(screen.getByRole("button", { name: "搜索" }));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).includes("search=Note%20%2342"))).toBe(true));
+    expect(screen.getAllByText(mailbox.address).length).toBeGreaterThan(0);
+
+    await user.click(screen.getAllByRole("button", { name: "中文 Note #42" })[0]);
+    await user.clear(screen.getByLabelText("编辑邮箱备注"));
+    await user.click(screen.getByLabelText("保存备注"));
+    await waitFor(() => expect(screen.queryByText(mailbox.address)).toBeNull());
+    await user.clear(search);
+    await user.click(screen.getByRole("button", { name: "搜索" }));
+    expect((await screen.findAllByRole("button", { name: "添加备注" })).length).toBeGreaterThan(0);
+  });
+
+  it("cancels with Escape and preserves the original note", async () => {
+    const user = userEvent.setup();
+    mailboxRows = [{ ...mailbox, note: "原备注" }, secondMailbox];
+    render(<MailboxesPage onMailbox={() => undefined} />);
+    await screen.findAllByText("原备注");
+    await user.click(screen.getAllByRole("button", { name: "原备注" })[0]);
+    const input = screen.getByLabelText("编辑邮箱备注");
+    await user.clear(input);
+    await user.type(input, "不应保存");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByLabelText("编辑邮箱备注")).toBeNull();
+    expect(screen.getAllByText("原备注").length).toBeGreaterThan(0);
+    expect(fetchMock.mock.calls.some(([url]) => url === "/api/mailboxes/7/note")).toBe(false);
+  });
+
+  it("keeps the original value on API failure and blocks duplicate submissions", async () => {
+    const user = userEvent.setup();
+    let resolveSave!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => { resolveSave = resolve; });
+    vi.stubGlobal("fetch", vi.fn((input: string | URL | Request, init?: RequestInit) => {
+      if (String(input) === "/api/mailboxes/7/note" && init?.method === "PATCH") return pending;
+      return fetchMock(input, init);
+    }));
+    render(<MailboxesPage onMailbox={() => undefined} />);
+    await screen.findAllByText(mailbox.address);
+    await user.click(screen.getAllByRole("button", { name: "添加备注" })[0]);
+    await user.type(screen.getByLabelText("编辑邮箱备注"), "触发失败");
+    const save = screen.getByLabelText("保存备注");
+    await user.click(save);
+    expect(save).toHaveProperty("disabled", true);
+    await user.click(save);
+    const calls = (fetch as ReturnType<typeof vi.fn>).mock.calls.filter(([url, init]) => url === "/api/mailboxes/7/note" && init?.method === "PATCH");
+    expect(calls).toHaveLength(1);
+    resolveSave(new Response(JSON.stringify({ error: "备注保存失败" }), { status: 503, headers: { "content-type": "application/json" } }));
+    expect((await screen.findByRole("alert")).textContent).toContain("备注保存失败");
+    expect(screen.getAllByRole("button", { name: "添加备注" }).length).toBeGreaterThan(0);
+  });
+
+  it("uses the existing modal on mobile and renders HTML-like notes as plain text", async () => {
+    const user = userEvent.setup();
+    render(<MailboxesPage onMailbox={() => undefined} />);
+    await screen.findAllByText(mailbox.address);
+    const addButtons = screen.getAllByRole("button", { name: "添加备注" });
+    await user.click(addButtons.at(-1)!);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("修改备注")).toBeTruthy();
+    await user.type(within(dialog).getByLabelText("编辑邮箱备注"), "<img src=x onerror=alert(1)>");
+    await user.click(within(dialog).getByRole("button", { name: "保存" }));
+    expect((await screen.findAllByText("<img src=x onerror=alert(1)>")).length).toBeGreaterThan(0);
+    expect(document.querySelector("img[src='x']")).toBeNull();
   });
 
   it("resets the independent password through the existing API", async () => {

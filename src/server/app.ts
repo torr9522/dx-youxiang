@@ -15,9 +15,11 @@ import { fetchRemoteImage, MAX_IMAGE_BYTES, openRemoteImage, readLimitedImage } 
 import { StalwartClient, StalwartError } from "./stalwart.js";
 import { clearTranslationCache, getTranslationSettings, saveTranslationSettings, testTranslationConnection, translateMessage, translationCacheCount, translationStatus } from "./translation.js";
 import { OpenAiCompatibleProvider, providerEndpoint, type TranslationProvider } from "./translation-provider.js";
+import { MAILBOX_NOTE_MAX_LENGTH, normalizeMailboxNote } from "./mailbox-note.js";
 
 const localPart = z.string().min(1).max(64).regex(/^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,62}[A-Za-z0-9])?$/, "邮箱前缀格式无效");
 const mailboxPassword = z.string().min(6, "密码至少需要 6 个字符").max(256);
+const mailboxNote = z.string().max(MAILBOX_NOTE_MAX_LENGTH, `备注最多 ${MAILBOX_NOTE_MAX_LENGTH} 个字符`).transform(normalizeMailboxNote);
 const loginIdentifier = z.string().trim().min(1).max(254);
 const bulkMailboxLimit = 100;
 const mailboxGroupName = z.string().trim().min(1, "分组名称不能为空").max(40, "分组名称最多 40 个字符");
@@ -409,7 +411,7 @@ export function createApp(config: Config, deps?: { db?: AppDatabase; stalwart?: 
     const input = parse(z.object({
       localPart,
       domainId: z.number().int().positive(),
-      note: z.string().max(500).default(""),
+      note: mailboxNote.default(""),
       groupId: z.number().int().positive().optional(),
     }), req.body);
     const domain = db.db.prepare("SELECT * FROM domains WHERE id=? AND enabled=1").get(input.domainId) as any;
@@ -474,13 +476,13 @@ export function createApp(config: Config, deps?: { db?: AppDatabase; stalwart?: 
   }
 
   app.get("/api/mailboxes/:id", (req, res) => res.json(mailbox(req.params.id, res)));
-  app.patch("/api/mailboxes/:id/note", auth.requireAdmin, async (req, res) => {
+  app.patch("/api/mailboxes/:id/note", auth.requireAdmin, (req, res) => {
     const row = mailbox(req.params.id, res);
-    const { note } = parse(z.object({ note: z.string().max(500) }), req.body);
-    await stalwart.updateMailbox(row.stalwart_account_id, { description: note || row.address });
+    const { note } = parse(z.object({ note: mailboxNote }).strict(), req.body);
     db.db.prepare("UPDATE mailboxes SET note=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(note, row.id);
-    audit(db, req, "mailbox.note", "mailbox", String(row.id));
-    res.status(204).end();
+    audit(db, req, "mailbox.note.update", "mailbox", String(row.id), { cleared: note.length === 0 });
+    res.json(db.db.prepare(`SELECT m.*,d.name domain FROM mailboxes m
+      JOIN domains d ON d.id=m.domain_id WHERE m.id=?`).get(row.id));
   });
 
   app.patch("/api/mailboxes/:id/group", auth.requireAdmin, (req, res) => {

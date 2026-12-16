@@ -7,6 +7,7 @@ import { MailboxGroupsSidebar } from "../components/MailboxGroupsSidebar";
 import { Modal } from "../components/Modal";
 import { copyText } from "../lib/clipboard";
 import { fetchMailRead, getMailReadCache, invalidateMailboxReadCache, mailReadKey } from "../lib/mail-read-cache";
+import { beginMailboxMetadataRequest, reconcileMailboxMetadata, subscribeMailboxNotes } from "../lib/mailbox-metadata";
 
 const PAGE_SIZE = 50;
 type MessagePage = { list: MessageSummary[]; total: number; position: number };
@@ -81,6 +82,11 @@ export function MailWorkspacePage({ isAdmin = true, initialMailboxId, initialMes
   const mailBodyRef = useRef<HTMLDivElement>(null);
   const messageScrollTop = useRef(0);
   const displayedListKey = useRef("");
+
+  const fetchMailboxRows = async (path: string) => {
+    const metadataVersion = beginMailboxMetadataRequest();
+    return reconcileMailboxMetadata(await api<Mailbox[]>(path), metadataVersion);
+  };
 
   const selectedMailbox = mailboxes.find((mailbox) => mailbox.id === selectedMailboxId) ?? null;
   const workspaceMailbox = mailboxes.find((mailbox) => mailbox.id === pendingMailboxId) ?? selectedMailbox;
@@ -216,7 +222,7 @@ export function MailWorkspacePage({ isAdmin = true, initialMailboxId, initialMes
   };
 
   const loadMailboxes = async (search = mailboxSearch, preferredId = selectedMailboxId) => {
-    const rows = await api<Mailbox[]>(`/api/mailboxes?stats=1&search=${encodeURIComponent(search)}`);
+    const rows = await fetchMailboxRows(`/api/mailboxes?stats=1&search=${encodeURIComponent(search)}`);
     setMailboxes(rows);
     const next = rows.find((row) => row.id === preferredId) ?? rows[0] ?? null;
     if (next && next.id !== selectedMailboxId) {
@@ -236,7 +242,7 @@ export function MailWorkspacePage({ isAdmin = true, initialMailboxId, initialMes
 
   const refreshMailboxOrganization = async (search = mailboxSearch, preferredId = selectedMailboxId) => {
     const [rows, groupRows] = await Promise.all([
-      api<Mailbox[]>(`/api/mailboxes?stats=0&search=${encodeURIComponent(search)}`),
+      fetchMailboxRows(`/api/mailboxes?stats=0&search=${encodeURIComponent(search)}`),
       api<MailboxGroup[]>("/api/mailbox-groups"),
     ]);
     setGroups(groupRows);
@@ -258,6 +264,12 @@ export function MailWorkspacePage({ isAdmin = true, initialMailboxId, initialMes
   };
 
   useEffect(() => {
+    return subscribeMailboxNotes((mailboxId, note) => {
+      setMailboxes((current) => current.map((row) => row.id === mailboxId ? { ...row, note } : row));
+    });
+  }, []);
+
+  useEffect(() => {
     let active = true;
     if (isAdmin) {
       void api<MailboxGroup[]>("/api/mailbox-groups").then((rows) => {
@@ -273,7 +285,7 @@ export function MailWorkspacePage({ isAdmin = true, initialMailboxId, initialMes
         if (active) setDomainError(`域名列表加载失败：${(caught as Error).message}`);
       });
     }
-    void api<Mailbox[]>("/api/mailboxes?stats=0&search=").then(async (rows) => {
+    void fetchMailboxRows("/api/mailboxes?stats=0&search=").then(async (rows) => {
       if (!active) return;
       setMailboxes(rows);
       const requested = initialMailboxId === undefined ? undefined : rows.find((row) => row.id === initialMailboxId);
@@ -300,7 +312,7 @@ export function MailWorkspacePage({ isAdmin = true, initialMailboxId, initialMes
       appliedRoute.current = `${initialMailboxId ?? ""}\0${initialFolder}\0${initialMessageId ?? ""}`;
       routeReady.current = true;
       if (isAdmin) {
-        void api<Mailbox[]>("/api/mailboxes?stats=1&search=").then((statRows) => {
+        void fetchMailboxRows("/api/mailboxes?stats=1&search=").then((statRows) => {
           if (!active) return;
           setMailboxes((current) => current.map((row) => {
             const stats = statRows.find((candidate) => candidate.id === row.id);

@@ -127,6 +127,64 @@ describe("mailbox group migration", () => {
 });
 
 describe("mailbox group API", () => {
+  it("updates and clears only the normalized SQLite note with admin, CSRF and DTO protection", async () => {
+    const context = await testContext();
+    try {
+      context.db.db.prepare("UPDATE mailboxes SET note='旧备注' WHERE id=1").run();
+      const before = context.db.db.prepare(`SELECT address,group_id,stalwart_account_id,external_login,email_send
+        FROM mailboxes WHERE id=1`).get();
+      const updated = await request(context.app).patch("/api/mailboxes/1/note")
+        .set("Cookie", context.cookie).set("x-csrf-token", context.csrf)
+        .send({ note: "  中文 Note #42  " }).expect(200);
+      expect(updated.body).toMatchObject({ id: 1, note: "中文 Note #42" });
+      expect(context.db.db.prepare(`SELECT address,group_id,stalwart_account_id,external_login,email_send
+        FROM mailboxes WHERE id=1`).get()).toEqual(before);
+      expect(context.db.db.prepare("SELECT note FROM mailboxes WHERE id=1").get()).toEqual({ note: "中文 Note #42" });
+      expect((await request(context.app).get("/api/mailboxes?search=Note%20%2342").set("Cookie", context.cookie).expect(200)).body).toHaveLength(1);
+      expect((await request(context.app).get("/api/mailboxes?search=%E6%97%A7%E5%A4%87%E6%B3%A8").set("Cookie", context.cookie).expect(200)).body).toHaveLength(0);
+
+      await request(context.app).patch("/api/mailboxes/1/note")
+        .set("Cookie", context.cookie).set("x-csrf-token", context.csrf)
+        .send({ note: "   " }).expect(200).expect((response) => expect(response.body.note).toBe(""));
+      expect(context.db.db.prepare("SELECT note FROM mailboxes WHERE id=1").get()).toEqual({ note: "" });
+
+      await request(context.app).patch("/api/mailboxes/1/note")
+        .set("Cookie", context.cookie).send({ note: "blocked" }).expect(403);
+      await request(context.app).patch("/api/mailboxes/not-an-id/note")
+        .set("Cookie", context.cookie).set("x-csrf-token", context.csrf).send({ note: "blocked" }).expect(400);
+      await request(context.app).patch("/api/mailboxes/9999/note")
+        .set("Cookie", context.cookie).set("x-csrf-token", context.csrf).send({ note: "blocked" }).expect(404);
+      await request(context.app).patch("/api/mailboxes/1/note")
+        .set("Cookie", context.cookie).set("x-csrf-token", context.csrf).send({ note: "x".repeat(501) }).expect(400);
+      await request(context.app).patch("/api/mailboxes/1/note")
+        .set("Cookie", context.cookie).set("x-csrf-token", context.csrf).send({ note: "blocked", groupId: 2 }).expect(400);
+
+      context.db.db.prepare("UPDATE mailboxes SET external_login=1 WHERE id=1").run();
+      const login = await request(context.app).post("/api/auth/login")
+        .send({ username: "a@example.test", password: "mailbox-password" }).expect(200);
+      await request(context.app).patch("/api/mailboxes/1/note")
+        .set("Cookie", login.headers["set-cookie"][0].split(";")[0]).set("x-csrf-token", login.body.csrfToken)
+        .send({ note: "越权" }).expect(403);
+      const log = context.db.db.prepare("SELECT action,target_id,details_json FROM audit_log WHERE action='mailbox.note.update' ORDER BY id DESC LIMIT 1").get() as any;
+      expect(log).toMatchObject({ action: "mailbox.note.update", target_id: "1" });
+      expect(JSON.parse(log.details_json)).toEqual({ cleared: true });
+      expect(log.details_json).not.toContain("中文 Note");
+    } finally { closeContext(context); }
+  });
+
+  it("uses the same trim and length rule when creating a mailbox with a note", async () => {
+    const context = await testContext();
+    try {
+      const created = await request(context.app).post("/api/mailboxes")
+        .set("Cookie", context.cookie).set("x-csrf-token", context.csrf)
+        .send({ localPart: "noted", domainId: 1, note: "  创建备注  " }).expect(201);
+      expect(context.db.db.prepare("SELECT note FROM mailboxes WHERE id=?").get(created.body.id)).toEqual({ note: "创建备注" });
+      await request(context.app).post("/api/mailboxes")
+        .set("Cookie", context.cookie).set("x-csrf-token", context.csrf)
+        .send({ localPart: "too-long", domainId: 1, note: "x".repeat(501) }).expect(400);
+    } finally { closeContext(context); }
+  });
+
   it("creates, renames and atomically reorders ordinary groups while protecting the default", async () => {
     const context = await testContext();
     try {

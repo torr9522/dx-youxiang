@@ -3,6 +3,7 @@ import { Inbox, LogOut, Menu, Settings, ShieldCheck, Users, X } from "lucide-rea
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { api, setCsrf, type SessionIdentity } from "./api";
 import { beginMailReadSession, clearMailReadCache } from "./lib/mail-read-cache";
+import { beginMailboxMetadataSession, clearMailboxMetadata } from "./lib/mailbox-metadata";
 import { LoginPage } from "./pages/LoginPage";
 import { MailWorkspacePage } from "./pages/MailWorkspacePage";
 import { MailboxesPage } from "./pages/MailboxesPage";
@@ -71,6 +72,7 @@ export function App() {
       .then((data) => {
         if (!active) return;
         beginMailReadSession(data.role);
+        beginMailboxMetadataSession();
         setCsrf(data.csrfToken);
         setIdentity(data);
         setStatus("ready");
@@ -90,6 +92,7 @@ export function App() {
 
   const finishLogin = (nextIdentity: SessionIdentity) => {
     beginMailReadSession(nextIdentity.role);
+    beginMailboxMetadataSession();
     setCsrf(nextIdentity.csrfToken);
     setIdentity(nextIdentity);
     setStatus("ready");
@@ -98,6 +101,7 @@ export function App() {
   const logout = async () => {
     await api("/api/auth/logout", { method: "POST" });
     clearMailReadCache();
+    clearMailboxMetadata();
     setCsrf("");
     setIdentity(null);
     setStatus("guest");
