@@ -4,6 +4,26 @@ All notable changes follow Keep a Changelog. The project uses Semantic Versionin
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-15
+
+### Added
+
+- Add administrator-only editing and clearing of existing mailbox notes from the current note cell, with desktop inline controls and the existing compact modal pattern on narrow screens.
+- Show `添加备注` for an empty note and support explicit save/cancel plus Enter/Escape keyboard controls without adding another action-column icon.
+
+### Security and integrity
+
+- Keep notes as SQLite-only application metadata. Editing never changes the Stalwart account, immutable account ID, address, group, login/send permissions, messages, folders, MIME, or attachments.
+- Reuse one 500-character trim-and-normalize rule for mailbox creation and editing, reject unknown update fields, retain CSRF and administrator authorization, and audit only the target ID plus whether the note was cleared.
+- Render note content as React text and reject oversized input. Ordinary mailbox users, invalid IDs, expired sessions, and missing CSRF remain denied.
+
+### Performance and validation
+
+- Update the active management result immediately and coordinate mailbox-metadata request generations so an older list response cannot restore a pre-save note. Session replacement, logout, and 401 clear the coordinator.
+- Preserve note search semantics: a new note becomes searchable immediately and the replaced note no longer matches after refresh.
+- Add backend and UI regression coverage for create/edit/clear, Chinese and mixed text, Enter/Escape, failure retention, duplicate-submit prevention, mobile editing, XSS-as-text, authorization, field isolation, search replacement, and stale-response rejection.
+- Increase the Vitest per-test timeout for slower supported development hosts without changing production runtime behavior, and make the authenticated-encryption tamper test deterministic.
+
 ## [0.1.9] - 2026-11-09
 
 ### Added

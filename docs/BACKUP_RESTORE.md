@@ -1,6 +1,6 @@
 # Backup And Restore
 
-This document distinguishes the backup mechanism shipped in v0.1.9 from the operator's current production disaster-recovery policy. They coexist in the repository but are not interchangeable.
+This document distinguishes the backup mechanism shipped in v0.1.10 from the operator's current production disaster-recovery policy. They coexist in the repository but are not interchangeable.
 
 ## 1. Non-Negotiable Data Boundary
 
@@ -20,7 +20,7 @@ Application recovery also requires protected configuration and keys:
 
 Never print these values in logs or documentation. A backup that has encrypted database values but lacks their decryption key is incomplete.
 
-## 2. Shipped v0.1.9 Restic Mechanism
+## 2. Shipped v0.1.10 Restic Mechanism
 
 The public repository still ships this mechanism:
 
@@ -120,7 +120,7 @@ For either backup mechanism:
 6. Restore or reissue TLS as appropriate, preserve the original DKIM private state, and restore only the project Caddy include. Do not overwrite a shared Caddy main configuration.
 7. Recreate mail firewall rules using the new server's actual Stalwart UID; do not copy an old numeric UID blindly.
 8. Start Stalwart and the application on isolated listeners, schedule the required Stalwart account reindex, and run content/security acceptance.
-9. Confirm `dx-youxiang-backup.timer` state. The v0.1.9 installer enables it; under the current policy disable only this project timer after installation.
+9. Confirm `dx-youxiang-backup.timer` state. The v0.1.10 installer enables it; under the current policy disable only this project timer after installation.
 
 Do not use `systemctl disable --now '*.timer'`. Monitoring, Certbot, certificate retry when still needed, and unrelated project timers must remain untouched.
 
@@ -148,7 +148,7 @@ Recovery is proved before DNS changes:
 
 ## 9. Known Installer/Policy Difference
 
-The public v0.1.9 installer still installs, enables, and starts the daily backup mechanism. That is source truth. The currently maintained production policy keeps its project-specific timer disabled. This documentation records the difference; it does not modify installer behavior.
+The public v0.1.10 installer still installs, enables, and starts the daily backup mechanism. That is source truth. The currently maintained production policy keeps its project-specific timer disabled. This documentation records the difference; it does not modify installer behavior.
 
 Every reinstall or new-server recovery must therefore inspect:
 

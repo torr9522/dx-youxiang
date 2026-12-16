@@ -20,6 +20,8 @@ Translation provider configuration is administrator-only and CSRF-protected. The
 
 Mailbox group management is administrator-only and CSRF-protected. Group IDs are SQLite organization identifiers, never Stalwart account IDs. Moving a mailbox changes only its validated `group_id`. Destructive group deletion requires a server-generated membership digest and typed count confirmation, rechecks membership before work, invokes the existing server-resolved mailbox deletion flow, and stops on the first upstream failure. Non-destructive group deletion migrates every member and removes the group in one SQLite transaction.
 
+Mailbox-note editing is administrator-only and CSRF-protected. Its strict DTO accepts only a trimmed note of at most 500 characters. It updates only SQLite `mailboxes.note` plus `updated_at`, never a Stalwart account or another mailbox field. Audit metadata records the target numeric mailbox ID and whether the note was cleared, not the note content. React renders notes as text rather than HTML.
+
 ## Protocol And Network Controls
 
 Public listeners are SMTP 25, HTTPS 443, IMAPS 993, Submission 587 STARTTLS and Submissions 465 implicit TLS. POP3, ManageSieve and public JMAP are absent. Stalwart advertises AUTH only over TLS on non-25 SMTP listeners, requires authenticated submission, checks `emailSend`, matches the sender and rejects relay/unknown recipients. The project nftables table permits outbound TCP 25 only for Stalwart and rejects other processes' new SMTP connections without clearing unrelated rules.

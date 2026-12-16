@@ -37,6 +37,7 @@ Project skills are instructions, not authorization. They never grant permission 
 - Ordinary accounts keep `emailReceive` enabled. `externalLogin` and `emailSend` are independent and disabled by default; effective sending requires both. The same 6-256 character Stalwart credential authenticates webmail, IMAP, and SMTP.
 - Mailbox-user sessions bind one numeric mailbox ID and immutable account ID. Derive From server-side and use the mailbox user's credential for JMAP submission.
 - Mailbox groups are single-level SQLite metadata, not Stalwart mailboxes. Identify the default group only by `is_system_default=1`; its name is mutable, but its identity, first position, delete protection, and move protection are not.
+- Mailbox notes are SQLite-only metadata. Creation and editing share `src/server/mailbox-note.ts`; only an authenticated administrator with CSRF may call the strict note-only endpoint. Do not synchronize note edits into Stalwart or log note content.
 - Do not claim existing IMAP or SMTP sessions are immediately revoked. Stalwart 1.0.1 only has verified immediate rejection for new authentication.
 - Never copy running RocksDB as a backup. Use a matching-version Stalwart export and prove restore in an isolated empty store.
 - Native Debian/systemd only. Do not add Docker, Compose, Podman, or a global Node.js dependency.
@@ -45,12 +46,12 @@ Project skills are instructions, not authorization. They never grant permission 
 
 The repository and the current production policy are intentionally distinct:
 
-- v0.1.9 still ships `scripts/backup.sh`, `scripts/restore.sh`, and `dx-youxiang-backup.timer`. The installer enables that project timer by default.
+- v0.1.10 still ships `scripts/backup.sh`, `scripts/restore.sh`, and `dx-youxiang-backup.timer`. The installer enables that project timer by default.
 - The current production policy disables only `dx-youxiang-backup.timer` and uses operator-authorized, Codex-executed manual disaster-recovery backups. Do not silently re-enable it.
 - Manual disaster-recovery delivery is one ordinary, unencrypted-at-the-ZIP-layer ZIP with SHA-256/full-read verification and context-free recovery documentation, stored off-host by the operator. The archive is sensitive even without a ZIP password and must never be uploaded to GitHub.
 - Restic remains in the repository and uses its own encryption. Its backup script applies retention and `forget --prune`; do not run that path when the instruction is to preserve every historical snapshot.
 - Do not delete historical backups or the manual backup/restore scripts. Do not disable shared timers, wildcard all timers, or change another project's backup schedule.
-- After a fresh install or disaster recovery, explicitly inspect `dx-youxiang-backup.timer`; the v0.1.9 installer may have enabled it. Apply the current operator policy only with authorization.
+- After a fresh install or disaster recovery, explicitly inspect `dx-youxiang-backup.timer`; the v0.1.10 installer may have enabled it. Apply the current operator policy only with authorization.
 
 ## Change Gates
 

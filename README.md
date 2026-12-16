@@ -2,7 +2,7 @@
 
 Dx 邮箱 (`dx-youxiang`) is a mailbox administration and webmail application for [Stalwart Mail Server](https://stalw.art/). It creates independent Stalwart users, keeps every account isolated, and provides one role-aware login for the administrator and enabled mailbox users.
 
-Latest stable version: `v0.1.9`.
+Latest stable version: `v0.1.10`.
 
 New maintainers should begin with [Current project baseline](docs/CURRENT_BASELINE.md), then follow [AGENTS.md](AGENTS.md)'s context-loading order.
 
@@ -32,10 +32,10 @@ Project-private Node.js 26.13.0, Stalwart 1.0.1 and fresh-install Caddy 2.11.7 a
 
 ## Installation
 
-Every version is installed from its immutable GitHub Release asset. A minimal Debian installation may contain neither `curl` nor `wget`, so the single command first installs the TLS bootstrap dependencies with Debian's package manager. Example for an explicitly pinned `v0.1.9` installation:
+Every version is installed from its immutable GitHub Release asset. A minimal Debian installation may contain neither `curl` nor `wget`, so the single command first installs the TLS bootstrap dependencies with Debian's package manager. Example for an explicitly pinned `v0.1.10` installation:
 
 ```sh
-apt-get update && apt-get install -y ca-certificates curl tar && DX_YOUXIANG_VERSION=0.1.9 bash <(curl -fsSL https://raw.githubusercontent.com/torr9522/dx-youxiang/v0.1.9/install.sh)
+apt-get update && apt-get install -y ca-certificates curl tar && DX_YOUXIANG_VERSION=0.1.10 bash <(curl -fsSL https://raw.githubusercontent.com/torr9522/dx-youxiang/v0.1.10/install.sh)
 ```
 
 The installer asks only for the mail domain, mail hostname, and administrator password. It verifies public and authoritative A/MX answers, release checksums, pinned upstream binaries, Caddy configuration, TLS issuance, systemd services, firewall policy, initial encrypted backup, and readiness. Public SMTP remains gated until trusted TLS, readiness, and the initial encrypted backup pass. The installer never edits DNS.
@@ -43,12 +43,12 @@ The installer asks only for the mail domain, mail hostname, and administrator pa
 Install the latest stable release with:
 
 ```sh
-apt-get update && apt-get install -y ca-certificates curl tar && bash <(curl -fsSL https://raw.githubusercontent.com/torr9522/dx-youxiang/v0.1.9/install.sh)
+apt-get update && apt-get install -y ca-certificates curl tar && bash <(curl -fsSL https://raw.githubusercontent.com/torr9522/dx-youxiang/v0.1.10/install.sh)
 ```
 
 See [Deployment](docs/DEPLOYMENT.md), [Architecture](docs/ARCHITECTURE.md), [Operations](docs/OPERATIONS.md), and [Backup and restore](docs/BACKUP_RESTORE.md) before using the server for important mail.
 
-The v0.1.9 installer enables the project backup timer by default. Repository Restic behavior and an operator's production backup policy are separate concerns; the current maintained policy and manual ZIP disaster-recovery workflow are documented in [Backup and restore](docs/BACKUP_RESTORE.md). Never upload a deployment backup to this public repository.
+The v0.1.10 installer retains the existing behavior of enabling the project backup timer by default. Repository Restic behavior and an operator's production backup policy are separate concerns; the current maintained policy and manual ZIP disaster-recovery workflow are documented in [Backup and restore](docs/BACKUP_RESTORE.md). Never upload a deployment backup to this public repository.
 
 ## Development
 

@@ -1,6 +1,6 @@
 # Production Deployment
 
-Production deployment begins only after the intended immutable Stable release passes its applicable clean-install, migration, security, browser, protocol, and recovery gates. The current Stable baseline is v0.1.9; future deployments must verify the then-current release rather than treating this version as permanent.
+Production deployment begins only after the intended immutable Stable release passes its applicable clean-install, migration, security, browser, protocol, and recovery gates. The current Stable baseline is v0.1.10; future deployments must verify the then-current release rather than treating this version as permanent.
 
 1. Repeat the read-only host audit; do not reuse stale results. Inventory all websites, ports, Caddy includes, Node runtimes, firewall rules, timers, backups, resource limits and outbound SMTP users.
 2. Capture health evidence for every existing site. Back up Caddy and relevant system configuration.
@@ -14,4 +14,4 @@ Production deployment begins only after the intended immutable Stable release pa
 
 Production is never a permitted target for the OS reinstall tool.
 
-The v0.1.9 installer enables the project backup timer even though the current production policy disables it. After install/restore, inspect its exact state and change only that unit when authorized. Do not disable monitor, Certbot, certificate-retry, shared, or other-project timers. Any production action requires explicit scope-specific authorization; a documentation or development task grants none.
+The v0.1.10 installer enables the project backup timer even though the current production policy disables it. After install/restore, inspect its exact state and change only that unit when authorized. Do not disable monitor, Certbot, certificate-retry, shared, or other-project timers. Any production action requires explicit scope-specific authorization; a documentation or development task grants none.

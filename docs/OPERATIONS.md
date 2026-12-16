@@ -28,6 +28,6 @@ Certbot owns ACME. Its deploy hook atomically replaces the shared certificate an
 
 ## Backup Scheduling
 
-The v0.1.9 installer enables the daily `dx-youxiang-backup.timer` and runs an initial Restic backup. `scripts/backup.sh` stops the application and Stalwart, exports Stalwart offline, backs up SQLite, creates an encrypted Restic snapshot, applies 7-daily/4-weekly/12-monthly retention with `forget --prune`, and reads 5% of repository data.
+The v0.1.10 installer enables the daily `dx-youxiang-backup.timer` and runs an initial Restic backup. `scripts/backup.sh` stops the application and Stalwart, exports Stalwart offline, backs up SQLite, creates an encrypted Restic snapshot, applies 7-daily/4-weekly/12-monthly retention with `forget --prune`, and reads 5% of repository data.
 
 The current production policy keeps that project-specific timer disabled and uses explicitly authorized Codex-run manual ZIP disaster-recovery backups stored off-host by the operator. Do not re-enable the timer, run retention/prune, or delete historical backups without authorization. Preserve `backup.sh`, `restore.sh`, and Restic history. Never use a wildcard timer-disable command; monitoring, Certbot, certificate retry when needed, and other projects' schedules are unrelated.

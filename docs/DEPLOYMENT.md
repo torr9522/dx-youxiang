@@ -16,7 +16,7 @@ The installer never changes DNS. It refuses to add later domains through the app
 6. Confirm Certbot issued the certificate and its deploy hook updated Caddy and Stalwart.
 7. Confirm `/readyz`, SMTP STARTTLS and IMAPS certificate names.
 
-The v0.1.9 installer also enables `dx-youxiang-backup.timer` and starts one encrypted Restic backup as part of readiness. This is the immutable installer behavior. If the authorized environment follows the current manual-backup policy, verify that initial backup first and then disable only `dx-youxiang-backup.timer`; keep its service/scripts/history and all monitoring, certificate, and unrelated-project timers.
+The v0.1.10 installer also enables `dx-youxiang-backup.timer` and starts one encrypted Restic backup as part of readiness. This is the immutable installer behavior. If the authorized environment follows the current manual-backup policy, verify that initial backup first and then disable only `dx-youxiang-backup.timer`; keep its service/scripts/history and all monitoring, certificate, and unrelated-project timers.
 
 The installer does not clear or replace UFW/nftables rules. Its project-owned table allows new outbound TCP 25 only for the Stalwart UID and rejects other processes' new connections to 25/465/587. Before trusted TLS and backup readiness it also rejects new public inbound TCP 25. Existing host/provider policies must permit inbound 25/80/443/465/587/993 and outbound 25.
 
@@ -28,7 +28,7 @@ Production is the default ACME mode. Release acceptance may explicitly prefix th
 
 The Stalwart administration WebUI is not proxied. Its HTTP/JMAP listener is loopback-only.
 
-The installed application uses `/opt/dx-youxiang/runtime/node/bin/node` (26.13.0 in v0.1.9), not a server-global Node.js binary.
+The installed application uses `/opt/dx-youxiang/runtime/node/bin/node` (26.13.0 in v0.1.10), not a server-global Node.js binary.
 
 ## Verification
 

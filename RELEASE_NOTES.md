@@ -1,35 +1,24 @@
-# Dx Youxiang v0.1.9
+# Dx Youxiang v0.1.10
 
-This stable release adds mailbox-address groups to the existing React, Express, SQLite and Stalwart/JMAP application. It keeps the three-column webmail, mail storage, account model, session system and v0.1.8 read-performance work unchanged.
+This stable patch release completes mailbox-note management without changing the existing three-column design, mail-account model, database schema, or Stalwart data.
 
-## Mailbox groups
+## Mailbox note editing
 
-- Create and rename single-level groups, collapse or expand their mailbox rows, and persist ordinary-group order with drag, move-up and move-down controls.
-- Keep one stable system-default group fixed first. Its initial name is `dx`; administrators may rename it, but cannot delete, demote or move it.
-- Select a group for single mailbox creation, numeric ranges and custom-line batches. Existing duplicate addresses remain skipped and are never moved implicitly.
-- Move an existing mailbox between groups without recreating its Stalwart account or changing its address, credentials, permissions, mail, folders or attachments.
+- Administrators can click the existing note cell or `添加备注` to edit or clear a note.
+- Desktop uses inline save/cancel controls. Enter saves and Escape cancels. Narrow screens use the existing compact modal style without adding an action-column icon.
+- Creation and editing share the same trimmed 500-character rule. Empty or whitespace-only input is stored as the existing canonical empty string.
+- Successful saves update the visible result immediately. New note text is searchable and replaced text stops matching after the next list result.
 
-## Safe deletion
+## Security and data boundaries
 
-- Delete a group while transactionally moving all members to a selected group.
-- Delete a group while transactionally moving all members to the stable default group, including after that group is renamed.
-- Delete a group and its mailboxes only after a fresh member snapshot and typed `DELETE <count>` confirmation. Each account uses the existing Stalwart-plus-SQLite deletion flow; processing stops at the first failure and reports deleted, failed and remaining accounts without hiding the group.
+- `PATCH /api/mailboxes/:id/note` is administrator-only, CSRF-protected, accepts only `note`, and returns the latest SQLite mailbox row.
+- Note changes are SQLite-only. They do not update Stalwart account descriptions or touch account IDs, addresses, groups, permissions, mail, MIME, folders, flags, or attachments.
+- Audit entries contain the administrator action, target mailbox ID, timestamp, and clear/non-clear state without logging note content.
+- Notes render as ordinary React text. Oversized input, unknown fields, invalid IDs, ordinary users, missing CSRF, and expired sessions are rejected.
 
-## Migration and rollback
+## Cache and regression safety
 
-- Startup adds one `mailbox_groups` table and the `mailboxes.group_id` foreign key, creates `dx` only when no stable default exists, and assigns all existing rows transactionally.
-- Repeated startup is idempotent. Mailbox IDs, Stalwart account IDs, addresses, permissions, messages, MIME, flags, folders and attachments are not modified.
-- The schema is additive and v0.1.8-compatible. A retained v0.1.8 application can ignore group metadata, while triggers assign its legacy mailbox inserts to the stable default group.
-- Stalwart remains `1.0.1`; DNS, PTR, SPF, DKIM, DMARC, Caddy ownership, firewall policy and the global Node.js installation are unchanged.
-
-## Performance and isolation
-
-- Group metadata is a lightweight administrator-only SQLite request and does not block selected-Inbox initialization or join manual refresh.
-- Group rename, reorder and mailbox movement do not refetch JMAP mail or invalidate unrelated message bodies.
-- The v0.1.8 96-entry in-memory LRU, 10-second freshness, five-minute stale window, SWR, exact request deduplication and session/account isolation remain in place.
-- Accounts actually deleted by a group operation have only their own browser-memory cache entries invalidated.
-
-## Validation
-
-- Automated coverage includes v0.1.8 backfill, migration idempotence, default protection, CRUD, sorting, group-aware single/batch creation, mailbox movement, authorization, all deletion modes, stale snapshots, upstream partial failure, SQLite rollback and cache invalidation.
-- Real test-server backup/restore, destructive isolated-account checks, browser acceptance, release verification and production non-destructive acceptance are separate release gates and are never inferred from unit tests.
+- A session-scoped mailbox-metadata generation guard prevents a list request started before a save from restoring the old note; it is cleared on session replacement, logout, and 401.
+- The existing 96-entry mail-read LRU, SWR, request deduplication, session/account isolation, mailbox groups, creation, movement, and deletion flows remain unchanged.
+- Automated coverage includes edit, clear, search replacement, persistence contract, keyboard actions, API failure, duplicate-submit prevention, mobile UI, XSS-as-text, field isolation, authorization, and stale-response protection.
+- Real test-server and production acceptance, backup/restore evidence, release-asset verification, and protocol/site checks remain mandatory release gates and are not inferred from local tests.

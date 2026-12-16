@@ -13,7 +13,9 @@ Dx Youxiang
 |   `-- multiple hosted domains with MX verification
 |-- Mailboxes
 |   |-- real independent Stalwart User account
-|   |-- note, status, account mapping
+|   |-- administrator-only note creation, inline/mobile editing, clearing and search
+|   |-- note is SQLite-only metadata with one shared trim/500-character rule
+|   |-- status and immutable account mapping
 |   |-- receive enabled; external login and send independently controlled
 |   `-- one Stalwart password for web, IMAP and SMTP authentication
 |-- Mailbox groups
