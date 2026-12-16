@@ -22,7 +22,8 @@ describe("translation storage and node mapping", () => {
     const encrypted = encryptApiKey("private-provider-key", secret);
     expect(encrypted).not.toContain("private-provider-key");
     expect(decryptApiKey(encrypted, secret)).toBe("private-provider-key");
-    expect(() => decryptApiKey(`${encrypted.slice(0, -1)}A`, secret)).toThrow();
+    const replacement = encrypted[0] === "A" ? "B" : "A";
+    expect(() => decryptApiKey(`${replacement}${encrypted.slice(1)}`, secret)).toThrow();
   });
 
   it("defaults every provider field to empty and invalidates tests after changes", async () => {
