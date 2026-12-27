@@ -92,6 +92,8 @@ cd "$release"
 "$base/runtime/node/bin/npm" run build
 "$base/runtime/node/bin/npm" prune --omit=dev
 chown -R root:dx-youxiang "$release"
+chmod 0750 "$release" "$release/scripts" "$release/scripts/"*.sh
+chmod go-w "$release/scripts/"*.mjs
 previous=$(readlink -f "$base/current")
 firewall_unit=/etc/systemd/system/dx-youxiang-firewall.service
 had_firewall_unit=false

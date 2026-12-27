@@ -280,7 +280,8 @@ npm ci
 npm run build
 npm prune --omit=dev
 chown -R root:dx-youxiang "$APP_BASE/releases" "$APP_BASE/runtime"
-chmod 0750 "$APP_BASE/current/scripts/"*.sh
+chmod 0750 "$APP_BASE/current/" "$APP_BASE/current/scripts" "$APP_BASE/current/scripts/"*.sh
+chmod go-w "$APP_BASE/current/scripts/"*.mjs
 
 bootstrap_password=$(openssl rand -base64 24 | tr -d '/+=\n' | cut -c1-24)
 cat > /etc/stalwart/stalwart.env <<EOF
@@ -363,6 +364,6 @@ systemctl start dx-youxiang-certificate-retry.service
 "$APP_BASE/current/scripts/health-check.sh"
 
 printf '\nPROJECT=dx-youxiang\nVERSION=%s\nMODE=%s\nACME_MODE=%s\nACME_DIRECTORY=%s\nWEB_URL=https://%s\nADMIN_USERNAME=admin\n' \
-  "${DX_YOUXIANG_VERSION:-0.1.6}" "$install_mode" "$ACME_MODE" "$ACME_DIRECTORY" "$MAIL_HOST"
+  "${DX_YOUXIANG_VERSION:-0.1.11}" "$install_mode" "$ACME_MODE" "$ACME_DIRECTORY" "$MAIL_HOST"
 printf 'ADMIN_PASSWORD=the password entered during installation (not written to logs)\n'
 printf 'MAIL_DOMAIN=%s\nMAIL_HOST=%s\nAPP_PORT=%s\n' "$MAIL_DOMAIN" "$MAIL_HOST" "$APP_PORT"

@@ -3,4 +3,9 @@ Description=Dx 邮箱 readiness and disk monitor
 
 [Service]
 Type=oneshot
+TimeoutStartSec=60s
+TimeoutStopSec=5s
+RuntimeDirectory=dx-youxiang-monitor
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
 ExecStart=/opt/dx-youxiang/current/scripts/health-check.sh
