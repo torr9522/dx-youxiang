@@ -1,6 +1,6 @@
 # Backup And Restore
 
-This document distinguishes the backup mechanism shipped in v0.1.10 from the operator's current production disaster-recovery policy. They coexist in the repository but are not interchangeable.
+This document distinguishes the backup mechanism shipped in v0.1.11 from the operator's current production disaster-recovery policy. They coexist in the repository but are not interchangeable.
 
 ## 1. Non-Negotiable Data Boundary
 
@@ -20,7 +20,7 @@ Application recovery also requires protected configuration and keys:
 
 Never print these values in logs or documentation. A backup that has encrypted database values but lacks their decryption key is incomplete.
 
-## 2. Shipped v0.1.10 Restic Mechanism
+## 2. Shipped v0.1.11 Restic Mechanism
 
 The public repository still ships this mechanism:
 
@@ -63,7 +63,8 @@ The operator's current production policy is different from the shipped default:
 - `scripts/backup.sh`, `scripts/restore.sh`, the Restic repository, and all historical snapshots remain present.
 - A manual disaster-recovery delivery is one ordinary, single-volume ZIP with no ZIP password and no additional GPG/age layer.
 - The ZIP is transferred off-host to the operator's personal system and retained there. It must not remain only on the source server or be uploaded to GitHub/public cloud storage.
-- Historical recovery points are preserved. The manual workflow must not run automatic `forget --prune` unless the operator explicitly changes policy.
+- During an authorized manual Restic backup the operator permits the shipped 7 daily, 4 weekly, 12 monthly forget/prune after verifying the off-host recovery copy. Do not remove the repository, offline ZIP or backup/restore tools. Audits and production monitor upgrades do not authorize retention or pruning.
+- Set `/etc/dx-youxiang/monitor.env` to the single line `BACKUP_MODE=manual` (root-owned, mode 0600) on manual hosts and keep only `dx-youxiang-backup.timer` disabled and inactive. Missing configuration selects automatic mode. Never infer policy from a failed or stopped timer.
 - Other projects' timers and backups are out of scope and must remain unchanged.
 
 No ZIP password does not make the content public. The archive contains real mail, credentials, DKIM private state, and encryption keys; staging directories, archive files, and independent manuals require restrictive local permissions.
@@ -120,7 +121,7 @@ For either backup mechanism:
 6. Restore or reissue TLS as appropriate, preserve the original DKIM private state, and restore only the project Caddy include. Do not overwrite a shared Caddy main configuration.
 7. Recreate mail firewall rules using the new server's actual Stalwart UID; do not copy an old numeric UID blindly.
 8. Start Stalwart and the application on isolated listeners, schedule the required Stalwart account reindex, and run content/security acceptance.
-9. Confirm `dx-youxiang-backup.timer` state. The v0.1.10 installer enables it; under the current policy disable only this project timer after installation.
+9. Confirm `dx-youxiang-backup.timer` state. The v0.1.11 installer enables it; under the current policy disable only this project timer after installation.
 
 Do not use `systemctl disable --now '*.timer'`. Monitoring, Certbot, certificate retry when still needed, and unrelated project timers must remain untouched.
 
@@ -148,7 +149,7 @@ Recovery is proved before DNS changes:
 
 ## 9. Known Installer/Policy Difference
 
-The public v0.1.10 installer still installs, enables, and starts the daily backup mechanism. That is source truth. The currently maintained production policy keeps its project-specific timer disabled. This documentation records the difference; it does not modify installer behavior.
+The public v0.1.11 installer still installs, enables, and starts the daily backup mechanism. That is source truth. The currently maintained production policy keeps its project-specific timer disabled. This documentation records the difference; it does not modify installer behavior.
 
 Every reinstall or new-server recovery must therefore inspect:
 
@@ -158,4 +159,4 @@ systemctl is-active dx-youxiang-backup.timer
 systemctl list-timers --all
 ```
 
-Apply the operator's current policy only to `dx-youxiang-backup.timer`. Preserve manual scripts, Restic history, monitoring/certificate timers, and every unrelated project's backup schedule.
+Apply the operator's current policy only to `dx-youxiang-backup.timer`. Preserve manual scripts, the Restic repository, monitoring/certificate timers, and every unrelated project's backup schedule.

@@ -99,3 +99,9 @@ The rename does not intentionally alter APIs, the database schema, Stalwart acco
 - Search continues to use SQLite `mailboxes.note`. The current result updates immediately, is removed when it no longer matches, and is reloaded from the server so a new note matches while the replaced note does not.
 - Regression coverage expanded from the v0.1.9 baseline to 162 tests covering creation/edit normalization, clear, search replacement, authorization, CSRF, invalid IDs, overlength/unknown fields, field isolation, audit redaction, Enter/Escape, failed-save retention, duplicate-submit prevention, mobile UI, XSS-as-text, and stale-response protection, while retaining group/deletion/first-load/cache/role tests.
 - The feature has no SQLite migration, dependency addition, Stalwart change, mail-data operation, DNS/Caddy/firewall change, or global runtime upgrade. Stable release, test-server acceptance, and production acceptance remain evidence-based operational gates rather than being inferred from unit tests.
+
+## v0.1.11 Monitoring
+
+The old health check treated every disabled backup timer as a failure. Operators using manual backups could no longer distinguish a healthy site from a new incident by service status alone. A second probe treated JMAP discovery redirects as success. The monitor now separates backup policy and tools, validates an authenticated Session directly, and checks the project nftables rules, process identity and storage counters. The wrapper and service bound run time. The deployment paths protect root-run scripts from application-group writes.
+
+The disk audit identified rollover logs, retained rollback assets and duplicated runtimes as significant consumers. It did not authorize cleanup. Site inventories and backup details remain private. Monitoring does not replace restore tests, external delivery probes or off-site alerting.

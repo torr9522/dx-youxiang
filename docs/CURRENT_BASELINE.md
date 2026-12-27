@@ -1,6 +1,6 @@
 # Current Project Baseline
 
-This document is the first current-state reference for a maintainer who has no prior chat or deployment context. It describes the public v0.1.10 codebase. It contains no private deployment identifiers or secrets.
+This document is the first current-state reference for a maintainer who has no prior chat or deployment context. It describes the public v0.1.11 codebase. It contains no private deployment identifiers or secrets.
 
 ## 1. Project Purpose
 
@@ -10,12 +10,12 @@ The project does not replace the mail server, implement its own MTA, provide a s
 
 ## 2. Current Stable Version
 
-- Stable: `v0.1.10`
-- Annotated tag: `v0.1.10` (the tag target is the authoritative full commit)
-- Release: <https://github.com/torr9522/dx-youxiang/releases/tag/v0.1.10>
+- Stable: `v0.1.11`
+- Annotated tag: `v0.1.11` (the tag target is the authoritative full commit)
+- Release: <https://github.com/torr9522/dx-youxiang/releases/tag/v0.1.11>
 - Default branch: `main`
 
-Always fetch and verify the live tag target and release assets before relying on this snapshot. The previous Stable `v0.1.9` remains immutable at `331a3c1aa3dbe37fe779cc43685ad09870ccf9f5`.
+Always fetch and verify the live tag target and release assets before relying on this snapshot. The previous Stable `v0.1.10` remains immutable at `bf8723ac0d9df88162f7994908d642f6139996b0`.
 
 ## 3. Product Functions
 
@@ -140,10 +140,12 @@ Shell syntax, ShellCheck, Gitleaks history scanning, explicit real-identifier sc
 
 Two different mechanisms must remain explicit:
 
-1. The v0.1.10 repository retains the encrypted Restic workflow. Its installer installs and enables `dx-youxiang-backup.timer`; `scripts/backup.sh` performs offline Stalwart export, consistent SQLite backup, configuration/source capture, Restic retention, prune, and a partial data check.
+1. The v0.1.11 repository retains the encrypted Restic workflow. Its installer installs and enables `dx-youxiang-backup.timer`; `scripts/backup.sh` performs offline Stalwart export, consistent SQLite backup, configuration/source capture, Restic retention, prune, and a partial data check.
 2. The current production policy disables that project-specific timer and uses operator-authorized, Codex-executed manual disaster-recovery backups. Delivery is one ordinary ZIP without a ZIP password or extra encryption layer, verified by SHA-256, complete read, extraction, SQLite checks, Stalwart import, and isolated content comparison. The operator stores it off-host on a personal system.
 
-The Restic scripts and historical snapshots remain available. They have not been removed. Do not re-enable the project timer, prune historical recovery points, or alter another project's backup scheduling without explicit authorization. Because the v0.1.10 installer still enables the timer, every fresh install or disaster recovery must inspect and, when the current policy applies, disable only `dx-youxiang-backup.timer` after the installer completes.
+Set `/etc/dx-youxiang/monitor.env` to the single line `BACKUP_MODE=manual` (root-owned, mode 0600) on manual hosts and keep only `dx-youxiang-backup.timer` disabled and inactive. Missing configuration selects automatic mode. Never infer policy from a failed or stopped timer.
+
+An explicitly authorized manual backup may use the existing Restic retention policy after offline recovery is verified. Do not prune during a disk audit or deployment. The monitor checks tools, policy, authenticated JMAP, project firewall structure, file permissions, storage and inodes. See [Operations](OPERATIONS.md) for separate device thresholds, natural timer acceptance and limitations. Deployment status requires independent site evidence.
 
 ## 13. Known Limits
 

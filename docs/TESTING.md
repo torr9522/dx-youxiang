@@ -34,3 +34,7 @@ Test both mechanisms according to their actual contract:
 For either path compare account IDs, groups, mailbox/folder/message/attachment counts and digests, bodies, read flags, permission/external-login state, DKIM state, decryptable settings, and administrator access. A checksum-only restore or same-directory RocksDB copy is insufficient. A fresh Debian 12 VM exercise and an isolated store/namespace exercise must be reported separately; unavailable fresh-host evidence remains `PENDING`.
 
 Any unavailable external test is `PENDING`, never `PASS`.
+
+## Monitoring regression
+
+Run `npm test -- tests/monitor.test.ts`. Cover both policies, missing tools and unsafe paths, invalid ports, command timeouts, failed or stale jobs, Session HTTP and schema failures, low space and inode use. Use synthetic nft JSON for missing, misordered, wrong-direction, wrong-UID, wrong-port, wrong-action and residual-gate failures. Never inject actual firewall or disk faults on shared hosts. On a dedicated test deployment verify a scheduled failure with an automatic policy and disabled timer, then set the authorized manual policy and observe recovery plus three consecutive successful natural activations. Check item logs and exit statuses. Do not clear failure history.

@@ -46,12 +46,13 @@ Project skills are instructions, not authorization. They never grant permission 
 
 The repository and the current production policy are intentionally distinct:
 
-- v0.1.10 still ships `scripts/backup.sh`, `scripts/restore.sh`, and `dx-youxiang-backup.timer`. The installer enables that project timer by default.
+- v0.1.11 still ships `scripts/backup.sh`, `scripts/restore.sh`, and `dx-youxiang-backup.timer`. The installer enables that project timer by default.
 - The current production policy disables only `dx-youxiang-backup.timer` and uses operator-authorized, Codex-executed manual disaster-recovery backups. Do not silently re-enable it.
 - Manual disaster-recovery delivery is one ordinary, unencrypted-at-the-ZIP-layer ZIP with SHA-256/full-read verification and context-free recovery documentation, stored off-host by the operator. The archive is sensitive even without a ZIP password and must never be uploaded to GitHub.
 - Restic remains in the repository and uses its own encryption. Its backup script applies retention and `forget --prune`; do not run that path when the instruction is to preserve every historical snapshot.
-- Do not delete historical backups or the manual backup/restore scripts. Do not disable shared timers, wildcard all timers, or change another project's backup schedule.
-- After a fresh install or disaster recovery, explicitly inspect `dx-youxiang-backup.timer`; the v0.1.10 installer may have enabled it. Apply the current operator policy only with authorization.
+- Authorized Codex manual backups may apply the existing 7 daily, 4 weekly, 12 monthly Restic retention with forget/prune. Check offline recovery first. An audit, release or monitoring deployment grants no permission to prune. Preserve the repository, manual tools, offline ZIP and unrelated schedules.
+- Set `/etc/dx-youxiang/monitor.env` to the single line `BACKUP_MODE=manual` (root-owned, mode 0600) on manual hosts and keep only `dx-youxiang-backup.timer` disabled and inactive. Missing configuration selects automatic mode. Never infer policy from a failed or stopped timer. Read docs/OPERATIONS.md before monitoring work. Verify three natural scheduled successes without reset-failed.
+- After a fresh install or disaster recovery, explicitly inspect `dx-youxiang-backup.timer`; the v0.1.11 installer may have enabled it. Apply the current operator policy only with authorization.
 
 ## Change Gates
 

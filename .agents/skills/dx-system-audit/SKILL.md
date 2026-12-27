@@ -22,3 +22,7 @@ Require the exact host and SSH authorization. Use read-only commands such as `un
 ## Acceptance And Failure
 
 Report evidence, conflicts, capacity margins, blockers, and an isolated integration plan. Do not install packages, create files, restart services, or infer cloud firewall state. If SSH fails, stop remote work and state the missing access condition.
+
+## Monitor and disk evidence
+
+Read docs/OPERATIONS.md. Compare timer triggers with completed oneshot jobs and individual results. Check explicit manual policy, executable tools, JMAP response validation, ordered nftables rules, protected paths, inodes and available blocks. Separate shared filesystems, nested directories, deleted-open files, reserved capacity and WAL preallocation. Keep inventories private. Use read-only retention estimates. Never initiate pruning, restarts, timer changes or failure resets during an audit.

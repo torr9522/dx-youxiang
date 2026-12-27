@@ -18,3 +18,5 @@ Use for reproducible UI, API, JMAP, installer, or operational failures.
 ## Acceptance And Failure
 
 Never hot-fix only a server, alter live mail to make a test pass, or relax isolation. Record root cause and user-visible impact in `CHANGELOG.md` or project history. If the failure depends on external state, mark that test pending rather than claiming success.
+
+For monitoring regressions, run tests/monitor.test.ts and inject synthetic responses and nft JSON in isolation. Check the private runtime and release directory permissions. Verify three successful natural timer activations including the recovery transition after a policy mismatch. Never reset failures to obtain acceptance.

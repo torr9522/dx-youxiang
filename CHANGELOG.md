@@ -4,6 +4,12 @@ All notable changes follow Keep a Changelog. The project uses Semantic Versionin
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-27
+
+- Verify explicit backup modes, protected manual tools, authenticated JMAP Session data and ordered project firewall rules.
+- Add per-filesystem space and inode diagnostics, command and job deadlines, and recovery logging. Preserve the existing readiness thresholds.
+- Protect root-run scripts, pin the bootstrap version, and refresh affected HTML parsing, sanitization and build dependencies.
+
 ## [0.1.10] - 2026-12-15
 
 ### Added
